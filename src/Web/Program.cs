@@ -4,9 +4,9 @@ using MyApp.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
 using MyApp.Web.Middlewares.ErrorHandling;
+using MyApp.Web.Startup;
 using Microsoft.EntityFrameworkCore;
 using MyApp.Infrastructure.Persistence;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -89,6 +89,17 @@ builder.Services.AddTransient<GlobalExceptionHandlingMiddleware>();
 // Se genera la API
 var app = builder.Build();
 
+// Aplica las migraciones pendientes si la configuración lo habilita.
+if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    await db.Database.MigrateAsync();
+}
+
 
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
@@ -97,6 +108,7 @@ app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 if (app.Environment.IsDevelopment() ||
     app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
+    await SysAdminSeeder.SeedAsync(app, app.Lifetime.ApplicationStopping);
     app.MapOpenApi();
 
     app.UseSwaggerUI(options =>

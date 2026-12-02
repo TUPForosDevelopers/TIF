@@ -1,0 +1,128 @@
+.post-thread-page { padding: 1.65rem 1rem 4.5rem; }
+.post-thread-state,
+.post-thread-container { width: min(100%, 58rem); margin-inline: auto; }
+.post-thread-state { color: var(--salvia-muted); padding-block: 2rem; }
+
+.post-main-block { padding: clamp(1.15rem, 2.9vw, 1.75rem); }
+.post-main-meta,
+.thread-comment-main { display: flex; align-items: flex-start; gap: .8rem; }
+.post-main-meta { align-items: center; margin-bottom: 1rem; }
+
+.post-main-avatar,
+.thread-comment-avatar,
+.post-comment-user-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 50%;
+  background: var(--salvia-tint);
+  color: var(--salvia-ink);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.post-main-author-row,
+.thread-comment-meta {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.post-main-author, .thread-comment-author { font-weight: 700; }
+.post-main-dot, .thread-comment-dot, .post-main-date, .thread-comment-date {
+  font-size: .86rem;
+  color: var(--salvia-muted);
+}
+.post-action-menu { margin-left: auto; }
+.post-action-menu .dropdown-toggle::after { display: none; }
+.post-action-menu .dropdown-toggle { font-size: 1.15rem; line-height: 1; }
+.user-role-badge {
+  color: var(--salvia-primary-hover);
+  background: var(--salvia-tint);
+  font-size: .72rem;
+  padding: .1rem .35rem;
+  border-radius: .25rem;
+}
+
+.post-main-title {
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  margin-bottom: .65rem;
+}
+.post-main-description, .thread-comment-text { white-space: pre-wrap; }
+.post-main-description { font-size: 1.08rem; line-height: 1.65; }
+.post-main-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.post-main-actions:empty { display: none; }
+.post-thread-page .btn-outline-secondary {
+  --bs-btn-color: var(--salvia-ink);
+  --bs-btn-border-color: var(--salvia-field-border);
+  --bs-btn-hover-color: var(--salvia-ink);
+  --bs-btn-hover-bg: var(--salvia-tint);
+  --bs-btn-hover-border-color: var(--salvia-field-border);
+  --bs-btn-active-color: var(--salvia-ink);
+  --bs-btn-active-bg: var(--salvia-tint);
+  --bs-btn-active-border-color: var(--salvia-field-border);
+}
+.post-comments-heading { font-size: 1.45rem; font-weight: 720; margin: 1.35rem 0 .75rem; }
+.post-comment-entry { padding: .85rem 1rem; margin-bottom: .75rem; }
+.post-comment-input-row { display: flex; align-items: center; gap: .65rem; }
+.post-comment-input { flex: 1 1 0; min-width: 0; }
+.post-comment-submit { flex: 0 0 auto; white-space: nowrap; }
+.post-comment-error, .thread-reply-error { color: #8c372f; font-size: .9rem; margin: .45rem 0 0; }
+
+.post-comments-thread > .thread-comment,
+.post-comments-empty {
+  background: var(--salvia-card);
+  border: 1px solid var(--salvia-border);
+  border-radius: .65rem;
+  padding: 1rem;
+  margin-bottom: .65rem;
+}
+.post-comments-empty h3 { font-size: 1.05rem; }
+.post-comments-empty p { color: var(--salvia-muted); margin: 0; }
+.thread-comment-body { min-width: 0; flex: 1; }
+.thread-comment-text { margin: .3rem 0 .5rem; line-height: 1.55; }
+.thread-comment-status {
+  color: var(--salvia-muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+.thread-comment-actions, .thread-reply-actions {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+.thread-comment-actions [role="group"] .btn { padding: .16rem .4rem; font-size: .78rem; }
+.thread-text-button,
+.thread-reply-cancel {
+  padding: .2rem .1rem;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .13em;
+  color: var(--salvia-primary-hover);
+}
+.thread-text-button:hover,
+.thread-reply-cancel:hover { color: var(--salvia-ink); }
+
+.thread-children {
+  margin-top: .8rem;
+  padding-left: .75rem;
+  border-left: 2px solid var(--salvia-tint);
+}
+.thread-comment.level-4 .thread-children { padding-left: 0; border-left: 0; }
+.thread-children > .thread-comment + .thread-comment { margin-top: .85rem; }
+.thread-reply-form {
+  background: var(--salvia-paper);
+  border: 1px solid var(--salvia-border);
+  border-radius: .5rem;
+  padding: .65rem;
+  margin-top: .65rem;
+}
+.thread-reply-label { display: block; font-weight: 650; margin-bottom: .3rem; }
+.thread-reply-actions { justify-content: flex-end; margin-top: .5rem; }
