@@ -33,6 +33,7 @@ public sealed class UserServices
         if (await _users.EmailExists(EmailAddress.Create(userDTO.Email)))
             throw new DomainException("Email is already registered.");
 
+        PasswordPolicy.Validate(userDTO.PlainPassword);
         var hash = _hasher.Hash(userDTO.PlainPassword);
 
         var user = new User(
@@ -138,6 +139,7 @@ public sealed class UserServices
 
     private async Task<User> ChangePassword(string plainPassword, User user)
     {
+        PasswordPolicy.Validate(plainPassword);
         string hashedPassword = _hasher.Hash(plainPassword);
         user.ChangePassword(hashedPassword);
         return user;
