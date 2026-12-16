@@ -1,130 +1,83 @@
-import { updateBan } from "../Services/banService.js";
 import { useState } from "react";
-import "./Bans.css";
-import { Alert, Button, Card, Col, Form, FormGroup, Row } from "react-bootstrap";
+import { Button, Modal } from "react-bootstrap";
+import ValidationMessage from "./ValidationMessage.jsx";
+import { useFieldValidation } from "../hooks/useFieldValidation.js";
 import { useAuth } from "../context/AuthContext.jsx";
-
+import { banErrorMessage, updateBan } from "../Services/banService.js";
+import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
+import { validateBanDuration } from "../Services/UtilityServices/formValidation.js";
 
 const EditBan = ({ ban, onClose, onUpdated }) => {
-    const { token } = useAuth();
-    const [formData, setFormData] = useState({
-        reason: ban.reason,
-        duration: ban.duration
-    });
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
-    const [loading, setLoading] = useState(false);
+  const { token } = useAuth();
+  const [form, setForm] = useState({ reason: ban.reason, duration: String(ban.duration) });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+  const validation = useFieldValidation({
+    reason: form.reason.trim() ? "" : "El motivo del baneo es obligatorio.",
+    duration: validateBanDuration(form.duration),
+  }, "editban");
 
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-        setError("");
-        setSuccess("");
-    };
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!formData.reason.trim()) {
-            setError("El motivo del baneo es obligatorio.");
-            return;
-        }
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setError("");
+  };
 
-        if (!Number.isInteger(Number(formData.duration)) || Number(formData.duration) <= 0) {
-            setError("La duración debe ser mayor a 0 días.");
-            return;
-        }
-        try {
-            setLoading(true);
-            setError("");
-            setSuccess("");
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    setError("");
+    if (!validation.submit(event.currentTarget)) return;
 
-            await updateBan(ban.id, formData, token);
-
-            setSuccess("Ban modificado correctamente.");
-            await onUpdated();
-            setTimeout(() => {
-                onClose();
-            }, 800);
-        } catch (error) {
-            setError(error.message || "Error conectando con el servidor");
-        } finally {
-            setLoading(false);
-        }
+    setLoading(true);
+    try {
+      await updateBan(ban.id, form, token);
+      showSuccessToast("Baneo modificado correctamente.");
+      await onUpdated();
+      onClose();
+    } catch (updateError) {
+      setError(banErrorMessage(updateError, "No pudimos modificar el baneo."));
+    } finally {
+      setLoading(false);
     }
-    return (
-        <div>
-            <Card className="p-4 shadow bg-success text-light">
-                <Card.Body>
-                    <h2 className="text-center mb-4">Estas modificando el baneo de {ban.bannedUser?.name}</h2>
-                    <h2 className="text-center mb-4">Ban Nº:{ban.id}</h2>
-                    {error && (
-                        <Alert variant="danger">
-                            {error}
-                        </Alert>
-                    )}
+  };
 
-                    {success && (
-                        <Alert variant="success">
-                            {success}
-                        </Alert>
-                    )}
-                    <Form onSubmit={handleSubmit}>
-                        <FormGroup className="mb-3">
-                            <Form.Label>Motivo</Form.Label>
-
-                            <Form.Control
-                                type="text"
-                                name="reason"
-                                value={formData.reason}
-                                onChange={handleChange}
-                                required
-                            />
-                        </FormGroup>
-                        <FormGroup className="mb-3">
-                            <Form.Label>Duracion</Form.Label>
-                            <br />
-                            {ban.status === "activo"? (
-                            <Form.Control
-                                type="number"
-                                name="duration"
-                                value={formData.duration}
-                                onChange={handleChange}
-                                required
-                                min="1"
-                            />): (<span className="text-muted me-2"> Ban inactivo</span>)}
-                        </FormGroup>
-                        <Row>
-                            <Col md={6}>
-                                <Button
-                                    variant="danger"
-                                    type="submit"
-                                    className="w-100"
-                                    disabled={loading}
-                                >
-                                    {loading ? "Modificando" : "Modificar"}
-                                </Button>
-                            </Col>
-
-                            <Col md={6}>
-                                <Button
-                                    variant="secondary"
-                                    type="button"
-                                    className="w-100"
-                                    disabled={loading}
-                                    onClick={onClose}
-                                >
-                                    Cancelar
-                                </Button>
-                            </Col>
-                        </Row>
-                    </Form>
-                </Card.Body>
-            </Card>
-        </div>
-    )
-}
+  return (
+    <>
+      <Modal.Header closeButton={!loading}>
+        <Modal.Title>Modificar baneo</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <p>Estás modificando el baneo de <strong>{ban.bannedUser?.name ?? "este usuario"}</strong>.</p>
+        <ValidationMessage notice>{error}</ValidationMessage>
+        <form id="edit-ban-form" className="salvia-form" onSubmit={handleSubmit} noValidate>
+          <div className="salvia-form-field">
+            <label htmlFor="editban-reason">Motivo</label>
+            <input {...validation.field("reason")} name="reason" className="form-control"
+              type="text" value={form.reason} onChange={handleChange} />
+            <ValidationMessage id="editban-reason-error">{validation.show("reason")}</ValidationMessage>
+          </div>
+          <div className="salvia-form-field">
+            <label htmlFor="editban-duration">Duración (días)</label>
+            <input {...validation.field("duration")} name="duration" className="form-control"
+              type="number" min="1" value={form.duration} onChange={handleChange} />
+            <ValidationMessage id="editban-duration-error">{validation.show("duration")}</ValidationMessage>
+            <p className="ban-help">
+              La duración se cuenta desde el día en que se aplicó el baneo. Si el nuevo plazo ya
+              pasó, el baneo termina hoy.
+            </p>
+          </div>
+        </form>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button variant="secondary" disabled={loading} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" form="edit-ban-form" disabled={loading}>
+          {loading ? "Guardando..." : "Guardar cambios"}
+        </Button>
+      </Modal.Footer>
+    </>
+  );
+};
 
 export default EditBan;

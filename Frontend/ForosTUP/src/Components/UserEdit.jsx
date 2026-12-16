@@ -1,233 +1,167 @@
-import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
 import { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Container,
-  Form,
-  FormGroup,
-  Row,
-} from "react-bootstrap";
+import { Link, useNavigate } from "react-router-dom";
+import { Spinner } from "react-bootstrap";
+import ValidationMessage from "./ValidationMessage.jsx";
+import { useFieldValidation } from "../hooks/useFieldValidation.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { useNavigate } from "react-router-dom";
 import { getCurrentUser, updateUser } from "../Services/userService.js";
-import "./UserEdit.css";
+import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
+import {
+  submissionError,
+  validateEmail,
+  validatePassword,
+} from "../Services/UtilityServices/formValidation.js";
 
-const UserEdit = () => {
+const profileFields = [
+  { name: "name", label: "Nombre", type: "text", autoComplete: "name" },
+  { name: "email", label: "Correo electrónico", type: "email", autoComplete: "email" },
+];
+
+const passwordFields = [
+  { name: "currentPassword", label: "Contraseña actual", type: "password", autoComplete: "current-password", full: true },
+  { name: "password", label: "Nueva contraseña", type: "password", autoComplete: "new-password" },
+  { name: "confirmPassword", label: "Confirmar nueva contraseña", type: "password", autoComplete: "new-password" },
+];
+
+// Mensajes conocidos del back, traducidos y asignados al campo que corresponde.
+const KNOWN_ERRORS = {
+  "Current password is incorrect.": ["currentPassword", "La contraseña actual no es correcta."],
+  "The new password must be different from the current one.": ["password", "La nueva contraseña debe ser distinta de la actual."],
+  "An account for this email address already exists.": ["email", "Este correo ya está registrado."],
+};
+
+const EMPTY_FORM = { name: "", email: "", currentPassword: "", password: "", confirmPassword: "" };
+
+export default function UserEdit() {
   const { token, login } = useAuth();
   const navigate = useNavigate();
-
-  const nameRef = useRef(null);
-  const emailRef = useRef(null);
-  const passwordRef = useRef(null);
   const originalProfile = useRef(null);
-  const currentPasswordRef = useRef(null);
 
-  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState("loading"); // loading | ready | failed
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState({
-    name: "",
-    email: "",
-    password: "",
-    currentPassword: "",
-  });
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    currentPassword: "",
-  });
+  const [saving, setSaving] = useState(false);
+
+  const changingPassword = form.password !== "";
+
+  const validation = useFieldValidation({
+    name: form.name.trim() ? "" : "Ingresá tu nombre.",
+    email: validateEmail(form.email),
+    currentPassword: changingPassword && !form.currentPassword
+      ? "Ingresá tu contraseña actual para cambiarla." : "",
+    password: changingPassword ? validatePassword(form.password) : "",
+    confirmPassword: changingPassword && form.password !== form.confirmPassword
+      ? "Las contraseñas no coinciden." : "",
+  }, "useredit");
 
   useEffect(() => {
     if (!token) return;
+    let cancelled = false;
 
-    const loadProfile = async () => {
+    (async () => {
       try {
-        setLoading(true);
         const profile = await getCurrentUser(token);
+        if (cancelled) return;
         originalProfile.current = profile;
-        setFormData({
-          name: profile.name,
-          email: profile.email,
-          password: "",
-          currentPassword: "",
-        });
+        setForm({ ...EMPTY_FORM, name: profile.name, email: profile.email });
+        setStatus("ready");
       } catch (loadError) {
-        setError(loadError.message);
-      } finally {
-        setLoading(false);
+        if (cancelled) return;
+        setError(loadError.message || "No pudimos cargar tu perfil.");
+        setStatus("failed");
       }
-    };
+    })();
 
-    loadProfile();
+    return () => { cancelled = true; };
   }, [token]);
-
-  const validateForm = () => {
-    const errors = { name: "", email: "", password: "", currentPassword: "" };
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!formData.name.trim()) errors.name = "El nombre es obligatorio.";
-    if (!formData.email.trim()) {
-      errors.email = "El correo electrónico es obligatorio.";
-    } else if (!emailRegex.test(formData.email)) {
-      errors.email = "Ingresá un correo electrónico válido.";
-    }
-
-    if (formData.password) {
-      if (!formData.currentPassword) {
-        errors.currentPassword = "Ingresá tu contraseña actual para cambiarla.";
-      }
-      errors.password = validatePassword(formData.password);
-    }
-
-    setFieldErrors(errors);
-
-    if (errors.name) nameRef.current?.focus();
-    else if (errors.email) emailRef.current?.focus();
-    else if (errors.currentPassword) currentPasswordRef.current?.focus();
-    else if (errors.password) passwordRef.current?.focus();
-
-    return !Object.values(errors).some(Boolean);
-  };
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((current) => ({ ...current, [name]: value }));
-    setFieldErrors((current) => ({ ...current, [name]: "" }));
-    setError("");
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!validateForm()) return;
-    if (!originalProfile.current) {
-      setError("No se pudo identificar el usuario que se desea editar.");
+    const original = originalProfile.current;
+    if (saving || !original) return;
+    setError("");
+    if (!validation.submit(event.currentTarget)) return;
+
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const changes = {
+      name: name !== original.name ? name : undefined,
+      email: email.toLowerCase() !== original.email.toLowerCase() ? email : undefined,
+      password: form.password || undefined,
+      currentPassword: form.password ? form.currentPassword : undefined,
+    };
+
+    if (!changes.name && !changes.email && !changes.password) {
+      setError("No hiciste ningún cambio.");
       return;
     }
 
+    setSaving(true);
     try {
-      setLoading(true);
-      setError("");
-      const original = originalProfile.current;
-      const changes = {
-        name: formData.name !== original?.name ? formData.name : undefined,
-        email: formData.email !== original?.email ? formData.email : undefined,
-        password: formData.password || undefined,
-        currentPassword: formData.password ? formData.currentPassword : undefined,
-      };
       await updateUser(changes, token);
       login(await getCurrentUser(token), token);
       showSuccessToast("Perfil actualizado correctamente.");
-      setTimeout(() => navigate(-1), 800);
+      navigate("/main", { replace: true });
     } catch (updateError) {
-      setError(updateError.message || "Error conectando con el servidor");
+      const known = updateError.status === 400 ? KNOWN_ERRORS[updateError.message] : undefined;
+      if (known) {
+        const [field, message] = known;
+        validation.report(field, message);
+        document.getElementById(`useredit-${field}`)?.focus();
+      } else {
+        setError(submissionError(updateError, "No pudimos guardar los cambios. Intentá de nuevo."));
+      }
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  return (
-    <Container className="py-5">
-      <Row className="justify-content-center">
-        <Col xs={12} sm={10} md={8} lg={6} xl={5}>
-          <Card className="p-4 shadow text-light user-edit-card">
-            <Card.Body>
-              <h2 className="text-center mb-4">Editar perfil</h2>
-              {error && <Alert variant="danger">{error}</Alert>}
-
-              <Form onSubmit={handleSubmit} noValidate>
-                <FormGroup className="mb-3">
-                  <Form.Label>Nombre</Form.Label>
-                  <Form.Control
-                    ref={nameRef}
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    isInvalid={!!fieldErrors.name}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid" className="user-edit-error">
-                    {fieldErrors.name}
-                  </Form.Control.Feedback>
-                </FormGroup>
-
-                <FormGroup className="mb-3">
-                  <Form.Label>Correo electrónico</Form.Label>
-                  <Form.Control
-                    ref={emailRef}
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    isInvalid={!!fieldErrors.email}
-                    required
-                  />
-                  <Form.Control.Feedback type="invalid" className="user-edit-error">
-                    {fieldErrors.email}
-                  </Form.Control.Feedback>
-                </FormGroup>
-
-                <FormGroup className="mb-3">
-                  <Form.Label>Contraseña actual</Form.Label>
-                  <Form.Control
-                    ref={currentPasswordRef}
-                    type="password"
-                    name="currentPassword"
-                    value={formData.currentPassword}
-                    onChange={handleChange}
-                    placeholder="Solo si vas a cambiar la contraseña"
-                    autoComplete="current-password"
-                    isInvalid={!!fieldErrors.currentPassword}
-                  />
-                  <Form.Control.Feedback type="invalid" className="user-edit-error">
-                    {fieldErrors.currentPassword}
-                  </Form.Control.Feedback>
-                </FormGroup>
-
-                <FormGroup className="mb-4">
-                  <Form.Label>Nueva contraseña</Form.Label>
-                  <Form.Control
-                    ref={passwordRef}
-                    type="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="Dejar vacío para mantener la actual"
-                    isInvalid={!!fieldErrors.password}
-                  />
-                  <Form.Control.Feedback type="invalid" className="user-edit-error">
-                    {fieldErrors.password}
-                  </Form.Control.Feedback>
-                </FormGroup>
-
-                <Row>
-                  <Col md={6} className="mb-2 mb-md-0">
-                    <Button variant="primary" type="submit" className="w-100" disabled={loading}>
-                      {loading ? "Guardando..." : "Guardar cambios"}
-                    </Button>
-                  </Col>
-                  <Col md={6}>
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      className="w-100"
-                      onClick={() => navigate("/")}
-                      disabled={loading}
-                    >
-                      Cancelar
-                    </Button>
-                  </Col>
-                </Row>
-              </Form>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+  const renderField = ({ name, label, type, autoComplete, full }) => (
+    <div key={name} className={full ? "salvia-full-field" : undefined}>
+      <label htmlFor={`useredit-${name}`}>{label}</label>
+      <input {...validation.field(name)} name={name} className="form-control" type={type}
+        autoComplete={autoComplete} value={form[name]}
+        onChange={(event) => {
+          const { value } = event.target;
+          setForm((current) => ({ ...current, [name]: value }));
+          setError("");
+        }} />
+      <ValidationMessage id={`useredit-${name}-error`}>{validation.show(name)}</ValidationMessage>
+    </div>
   );
-};
 
-export default UserEdit;
+  return (
+    <main className="salvia-auth">
+      <section className="salvia-panel salvia-auth-card salvia-register-card" aria-labelledby="useredit-title">
+        <h1 id="useredit-title">Editar perfil</h1>
+        <ValidationMessage notice>{error}</ValidationMessage>
+
+        {status === "loading" && (
+          <p className="salvia-empty" role="status"><Spinner size="sm" /> Cargando tu perfil…</p>
+        )}
+
+        {status === "failed" && (
+          <p className="salvia-auth-footer"><Link to="/main">Volver al inicio</Link></p>
+        )}
+
+        {status === "ready" && (
+          <form className="salvia-form" onSubmit={handleSubmit} noValidate>
+            <div className="salvia-register-fields">
+              {profileFields.map(renderField)}
+              <div className="salvia-full-field">
+                <p className="salvia-lede">
+                  Cambiar contraseña (opcional). Dejá estos campos vacíos para mantener la actual.
+                </p>
+              </div>
+              {passwordFields.map(renderField)}
+            </div>
+            <button className="btn salvia-primary salvia-auth-submit" disabled={saving}>
+              {saving ? "Guardando…" : "Guardar cambios"}
+            </button>
+            <p className="salvia-auth-footer"><Link to="/main">Cancelar</Link></p>
+          </form>
+        )}
+      </section>
+    </main>
+  );
+}

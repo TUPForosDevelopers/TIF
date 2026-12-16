@@ -1,240 +1,93 @@
-import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
-import { createBan } from "../Services/banService.js";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Card, Col, Form, FormGroup, Row } from "react-bootstrap";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import { useState } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import ValidationMessage from "./ValidationMessage.jsx";
+import { useFieldValidation } from "../hooks/useFieldValidation.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { banErrorMessage, createBan } from "../Services/banService.js";
+import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
+import { validateBanDuration } from "../Services/UtilityServices/formValidation.js";
 
 const NewBan = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { token, user } = useAuth();
+  const { token } = useAuth();
 
-  const selectedUserId = searchParams.get("userId") || "";
-  const selectedUserName = searchParams.get("userName") || "Usuario seleccionado";
+  const userId = searchParams.get("userId") || "";
+  const userName = searchParams.get("userName") || "Usuario seleccionado";
 
-  const userIdRef = useRef(null);
-  const reasonRef = useRef(null);
-  const durationRef = useRef(null);
-
-  const [formData, setFormData] = useState({
-    userId: selectedUserId,
-    reason: "",
-    duration: "",
-  });
-
-  const [formErrors, setFormErrors] = useState({
-    userId: "",
-    reason: "",
-    duration: "",
-  });
-
+  const [form, setForm] = useState({ reason: "", duration: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-  setFormData((prev) => ({
-    ...prev,
-    userId: selectedUserId,
-  }));
+  const validation = useFieldValidation({
+    reason: form.reason.trim() ? "" : "El motivo del baneo es obligatorio.",
+    duration: validateBanDuration(form.duration),
+  }, "newban");
 
-  setFormErrors((prev) => ({
-    ...prev,
-    userId: "",
-  }));
-}, [selectedUserId]);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setFormErrors((prev) => ({
-      ...prev,
-      [name]: "",
-    }));
-
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
     setError("");
   };
 
-  const validateForm = () => {
-    const newErrors = {
-      userId: "",
-      reason: "",
-      duration: "",
-    };
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    setError("");
+    if (!validation.submit(event.currentTarget)) return;
 
-    if (!formData.userId) {
-      newErrors.userId = "No se seleccionó ningún usuario para banear.";
-    }
-
-    if (!formData.reason.trim()) {
-      newErrors.reason = "El motivo del baneo es obligatorio.";
-    }
-
-    if (!formData.duration) {
-      newErrors.duration = "La duración es obligatoria.";
-    } else if (!Number.isInteger(Number(formData.duration)) || Number(formData.duration) <= 0) {
-      newErrors.duration = "La duración debe ser mayor a 0 días.";
-    }
-
-    setFormErrors(newErrors);
-
-    if (newErrors.userId) {
-      userIdRef.current?.focus();
-      return false;
-    }
-
-    if (newErrors.reason) {
-      reasonRef.current?.focus();
-      return false;
-    }
-
-    if (newErrors.duration) {
-      durationRef.current?.focus();
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-   if (!validateForm()) {
-    return;
-  }
-
+    setLoading(true);
     try {
-      setLoading(true);
-      setError("");
-
-      await createBan(formData, token);
+      await createBan({ userId, ...form }, token);
       showSuccessToast("Usuario baneado correctamente");
-
       navigate(-1);
-      
-    } catch (error) {
-        const message = error.message || "Error conectando con el servidor";
-
-        setError(message);
-        toast.error(message);
+    } catch (banError) {
+      setError(banErrorMessage(banError, "No pudimos aplicar el baneo. Intentá de nuevo."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="d-flex justify-content-center mt-5">
-      <Card
-        className="p-4 shadow text-light"
-        style={{ width: "700px", backgroundColor: "#074621" }}
-      >
-        <Card.Body>
-          <h2 className="text-center mb-4">Nuevo Ban</h2>
+    <main className="salvia-auth">
+      <section className="salvia-panel salvia-auth-card" aria-labelledby="newban-title">
+        <h1 id="newban-title">Nuevo baneo</h1>
 
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <Form onSubmit={handleSubmit} noValidate>
-            <FormGroup className="mb-3">
-              <Form.Label>Usuario a banear</Form.Label>
-
-              <Form.Control
-                ref={userIdRef}
-                type="text"
-                value={
-                  selectedUserId
-                    ? `${selectedUserName} (ID: ${selectedUserId})`
-                    : "No se seleccionó ningún usuario"
-                }
-                readOnly
-                isInvalid={!!formErrors.userId}
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">
-                {formErrors.userId}
-              </Form.Control.Feedback>
-            </FormGroup>
-
-            <FormGroup className="mb-3">
-              <Form.Label>Administrador</Form.Label>
-
-              <Form.Control
-                type="text"
-                value={
-                  user?.id
-                    ? `${user?.name || "Admin"} (ID: ${user.id})`
-                    : "Administrador logueado"
-                }
-                readOnly
-              />
-            </FormGroup>
-
-            <FormGroup className="mb-3">
-              <Form.Label>Motivo</Form.Label>
-
-              <Form.Control
-                ref={reasonRef}
-                type="text"
-                name="reason"
-                value={formData.reason}
-                onChange={handleChange}
-                placeholder="Ej: comportamiento ofensivo"
-                isInvalid={!!formErrors.reason}
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">
-                {formErrors.reason}
-              </Form.Control.Feedback>
-            </FormGroup>
-
-            <FormGroup className="mb-4">
-              <Form.Label>Duración</Form.Label>
-
-              <Form.Control
-                ref={durationRef}
-                type="number"
-                name="duration"
-                value={formData.duration}
-                onChange={handleChange}
-                min="1"
-                placeholder="Cantidad de días"
-                isInvalid={!!formErrors.duration}
-              />
-              <Form.Control.Feedback type="invalid" className="d-block">
-                {formErrors.duration}
-              </Form.Control.Feedback>
-            </FormGroup>
-
-            <Row>
-              <Col md={6}>
-                <Button
-                  variant="danger"
-                  type="submit"
-                  className="w-100"
-                  disabled={loading}
-                >
-                  {loading ? "Baneando..." : "Banear"}
-                </Button>
-              </Col>
-
-              <Col md={6}>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  className="w-100"
-                  onClick={() => navigate(-1)}
-                >
-                  Cancelar
-                </Button>
-              </Col>
-            </Row>
-          </Form>
-        </Card.Body>
-      </Card>
-    </div>
+        {!userId ? (
+          <>
+            <p className="salvia-lede">No se seleccionó ningún usuario para banear.</p>
+            <p className="salvia-auth-footer"><Link to="/main">Volver al inicio</Link></p>
+          </>
+        ) : (
+          <>
+            <p className="salvia-lede">
+              Vas a banear a <strong>{userName}</strong>. El baneo quedará registrado a tu nombre.
+            </p>
+            <ValidationMessage notice>{error}</ValidationMessage>
+            <form className="salvia-form" onSubmit={handleSubmit} noValidate>
+              <div className="salvia-form-field">
+                <label htmlFor="newban-reason">Motivo <span aria-hidden="true">*</span></label>
+                <input {...validation.field("reason")} name="reason" className="form-control" type="text"
+                  placeholder="Ej: comportamiento ofensivo" value={form.reason} onChange={handleChange} />
+                <ValidationMessage id="newban-reason-error">{validation.show("reason")}</ValidationMessage>
+              </div>
+              <div className="salvia-form-field">
+                <label htmlFor="newban-duration">Duración (días) <span aria-hidden="true">*</span></label>
+                <input {...validation.field("duration")} name="duration" className="form-control" type="number"
+                  min="1" placeholder="Cantidad de días" value={form.duration} onChange={handleChange} />
+                <ValidationMessage id="newban-duration-error">{validation.show("duration")}</ValidationMessage>
+              </div>
+              <button className="btn salvia-primary salvia-auth-submit" disabled={loading}>
+                {loading ? "Baneando…" : "Aplicar baneo"}
+              </button>
+            </form>
+            <p className="salvia-auth-footer">
+              <button type="button" className="btn btn-link p-0" onClick={() => navigate(-1)}>Cancelar</button>
+            </p>
+          </>
+        )}
+      </section>
+    </main>
   );
 };
 

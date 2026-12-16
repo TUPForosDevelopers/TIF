@@ -51,6 +51,7 @@ export default function RoutesDoc() {
             <Route element={<ProtectedOnlyAdmin />}>
               <Route path="/bans" element={<Bans />} />
               <Route path="/newban" element={<NewBans />} />
+              <Route path="/newforum" element={<NewForum />} />
             </Route>
           </Route>
         </Route>
