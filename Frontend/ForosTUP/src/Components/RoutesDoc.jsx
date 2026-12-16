@@ -37,8 +37,17 @@ export default function RoutesDoc() {
             <Route path="/register" element={<Register />} />
           </Route>
           <Route element={<Protected />}>
-            <Route path="/user/edit" element={<UserEdit />} />
             <Route path="/forums/:forumId/posts/new" element={<NewPost />} />
+            <Route element={<ProtectedOnlyAdmin />}>
+              <Route path="/newforum" element={<NewForum />} />
+            </Route>
+          </Route>
+        </Route>
+
+        <Route element={<Layout />}>
+          <Route element={<Protected />}>
+              <Route path="/user/profile" element={<UserEdit />} />
+              <Route path="/user/edit" element={<UserEdit />} />
             <Route element={<ProtectedOnlyAdmin />}>
               <Route path="/bans" element={<Bans />} />
               <Route path="/newban" element={<NewBans />} />
