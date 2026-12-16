@@ -1,23 +1,14 @@
-.bans-page {
-  min-height: 100vh;
-  background:
-    radial-gradient(circle at top left, rgba(6, 68, 32, 0.08), transparent 260px),
-    linear-gradient(180deg, #eef6f1 0%, #dfece4 100%);
-}
+.ban-list { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: .9rem; }
+.ban-card { padding: 1.1rem 1.25rem; display: grid; gap: .55rem; }
+.ban-card-header { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.ban-card-header h2 { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.ban-reason { margin: 0; }
+.ban-meta { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin: 0; color: var(--salvia-muted); font-size: .92rem; }
+.ban-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; }
 
-.bans-page h1 {
-  color: #064420 !important;
-  font-weight: 800;
-}
+.ban-status { padding: .15rem .7rem; border-radius: 999px; font-size: .82rem; font-weight: 700; border: 1px solid transparent; }
+.ban-status-activo { color: #732e28; background: #f3e1d9; border-color: #c99b8d; }
+.ban-status-vencido { color: var(--salvia-muted); background: var(--salvia-tint); border-color: var(--salvia-field-border); }
+.ban-status-revocado { color: var(--salvia-primary-hover); background: var(--salvia-card); border-color: var(--salvia-primary); }
 
-.bans-page table {
-  background-color: #ffffff;
-  box-shadow: 0 10px 28px rgba(6, 68, 32, 0.12);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.bans-page .table-success th {
-  background-color: #cfe7d8;
-  color: #064420;
-}
+.ban-help { color: var(--salvia-muted); font-size: .88rem; margin: .35rem 0 0; }

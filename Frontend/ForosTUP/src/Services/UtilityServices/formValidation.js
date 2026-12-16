@@ -58,3 +58,10 @@ export function validatePassword(value) {
   if (/^\d+$/.test(value)) return "La contraseña no puede ser solo números.";
   return "";
 }
+
+export function validateBanDuration(value) {
+  if (value === "" || value == null) return "La duración es obligatoria.";
+  const days = Number(value);
+  if (!Number.isInteger(days) || days <= 0) return "La duración debe ser un número entero mayor a 0.";
+  return "";
+}

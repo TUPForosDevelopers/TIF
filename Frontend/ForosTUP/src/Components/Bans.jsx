@@ -1,175 +1,160 @@
-import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
-import { getBans, revokeBan } from "../Services/banService.js";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Table, Modal, Badge } from "react-bootstrap";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Modal, Spinner } from "react-bootstrap";
 import { toast } from "react-toastify";
-import EditBan from "./BanModification.jsx"
+import { useAuth } from "../context/AuthContext.jsx";
+import { banErrorMessage, getBans, revokeBan } from "../Services/banService.js";
+import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
+import EditBan from "./BanModification.jsx";
 import "./Bans.css";
+
+const DAY_MS = 86400000;
+const STATUS_LABELS = { activo: "Activo", vencido: "Vencido", revocado: "Revocado" };
+const FILTERS = [
+  ["todos", "Todos"],
+  ["activo", "Activos"],
+  ["vencido", "Vencidos"],
+  ["revocado", "Revocados"],
+];
+
+const formatDate = (value) => new Date(value).toLocaleDateString("es-AR");
+const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 const Bans = () => {
   const { token } = useAuth();
 
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedBan, setSelectedBan] = useState(null);
-
   const [bans, setBans] = useState([]);
   const [loadedAt, setLoadedAt] = useState(Date.now);
-  const [banLoadingId, setBanLoadingId] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("todos");
+  const [editing, setEditing] = useState(null);
+  const [banToRevoke, setBanToRevoke] = useState(null);
+  const [revoking, setRevoking] = useState(false);
 
-
-  const cargarBans = useCallback(async () => {
+  const loadBans = useCallback(async () => {
     try {
       setError("");
-
       setBans(await getBans(token));
       setLoadedAt(Date.now());
-    } catch (error) {
-      setError(error.message);
+    } catch (loadError) {
+      setError(loadError.message || "No pudimos cargar los baneos.");
       setBans([]);
+    } finally {
+      setLoading(false);
     }
   }, [token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (token) loadBans();
+  }, [token, loadBans]);
 
-    cargarBans();
-  }, [cargarBans, token]);
+  const visible = useMemo(
+    () =>
+      bans
+        .filter((ban) => filter === "todos" || ban.status === filter)
+        .sort((a, b) => new Date(b.startDate) - new Date(a.startDate)),
+    [bans, filter]
+  );
 
-  const desban = async (ban) => {
+  const timeLeft = (ban) => {
+    if (ban.status !== "activo") return "";
+    const days = Math.ceil((new Date(ban.endDate) - loadedAt) / DAY_MS);
+    return days <= 0 ? "vence hoy" : `${plural(days, "día restante", "días restantes")}`;
+  };
+
+  const confirmRevoke = async () => {
     try {
-      setBanLoadingId(ban.id);
-
-      await revokeBan(ban.id, token);
-      await cargarBans();
-
+      setRevoking(true);
+      await revokeBan(banToRevoke.id, token);
+      setBanToRevoke(null);
+      await loadBans();
       showSuccessToast("Usuario desbaneado correctamente");
-
-    } catch (error) {
-      toast.error(error.message || "No se pudo desbanear el usuario");
+    } catch (revokeError) {
+      toast.error(banErrorMessage(revokeError, "No se pudo desbanear al usuario."));
     } finally {
-      setBanLoadingId(null);
+      setRevoking(false);
     }
   };
 
-  const openEditModal = (ban) => {
-    setSelectedBan(ban);
-    setShowEditModal(true);
-  };
-
-  const closeEditModal = () => {
-    setShowEditModal(false);
-    setSelectedBan(null);
-  };
-
-  const dayleft = (ban) => {
-    const days = Math.ceil((new Date(ban.endDate) - loadedAt) / 86400000);
-    if (ban.status !== "activo" || days <= 0) return "Finalizado";
-    return days === 1 ? "(1 día restante)" : `(${days} días restantes)`;
-  };
-
   return (
+    <main className="salvia-container salvia-directory">
+      <h1 className="salvia-title">Baneos</h1>
+      <p className="salvia-lede">Revisá y administrá los baneos aplicados en la comunidad.</p>
 
-    <main className="bans-page">
-      <div className="container mt-4">
-        <h1 className="mb-4" style={{ color: "green" }}>
-          Lista de baneos
-        </h1>
-        {error && (
-          <Alert variant="danger">
-            {error}
-          </Alert>
+      <div className="salvia-toolbar">
+        <select className="form-select" style={{ maxWidth: "14rem" }} aria-label="Filtrar por estado"
+          value={filter} onChange={(event) => setFilter(event.target.value)}>
+          {FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        {!loading && !error && (
+          <span className="salvia-lede">{plural(visible.length, "baneo", "baneos")}</span>
         )}
-        <Table striped bordered hover>
-          <thead className="table-success">
-            <tr>
-              <th>Usuario baneado</th>
-              <th>Admin</th>
-              <th>Motivo</th>
-              <th>Fecha de baneo</th>
-              <th>Duración</th>
-              <th>Estado</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {!error && !bans.length && (
-              <tr><td colSpan={7}>No hay baneos registrados.</td></tr>
-            )}
-            {bans.map((item) => (
-              <tr key={item.id}>
-                <td>{item.bannedUser?.name || "Usuario no encontrado"}</td>
-
-                <td>{item.adminUser?.name || "Admin no encontrado"}</td>
-
-                <td>{item.reason}</td>
-
-                <td>{new Date(item.startDate).toLocaleDateString("es-AR")}</td>
-
-                <td>
-                  {item.duration === 1 ? "1 día" : `${item.duration} días`}
-                  <br /> {dayleft(item)}
-                </td>
-
-                <td>
-                  <Badge
-                    bg={
-                      item.status === "activo"
-                        ? "success"
-                        : item.status === "revocado"
-                          ? "secondary"
-                          : "danger"
-                    }
-                  >
-                    {item.status}
-                  </Badge>
-                </td>
-
-                <td>
-                  <Button
-
-                    size="sm"
-                    onClick={() => openEditModal(item)}
-                    disabled={item.status !== "activo"}
-                    className="me-2 btn btn-success"
-                  >
-                    Modificar
-                  </Button>
-                  {item.status === "activo" ? (
-                    <Button
-
-                      size="sm"
-                      onClick={() => desban(item)}
-                      disabled={banLoadingId === item.id}
-                      className="me-2 btn btn-outline-danger btn btn-light"
-                    >
-                      {banLoadingId === item.id ? "Desbaneando..." : "Desbanear"}
-                    </Button>
-                  ) : (
-                    <span className="text-muted me-2">Ban inactivo</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
       </div>
-      <Modal
-        show={showEditModal}
-        onHide={closeEditModal}
-        centered
-      >
+
+      {loading ? (
+        <p className="salvia-empty" role="status"><Spinner size="sm" /> Cargando baneos…</p>
+      ) : error ? (
+        <div className="salvia-empty">
+          <p>{error}</p>
+          <button className="btn salvia-secondary" onClick={() => { setLoading(true); loadBans(); }}>
+            Reintentar
+          </button>
+        </div>
+      ) : visible.length ? (
+        <ul className="ban-list">
+          {visible.map((ban) => (
+            <li key={ban.id} className="salvia-panel ban-card">
+              <div className="ban-card-header">
+                <h2>{ban.bannedUser?.name ?? "Usuario no encontrado"}</h2>
+                <span className={`ban-status ban-status-${ban.status}`}>
+                  {STATUS_LABELS[ban.status] ?? ban.status}
+                </span>
+              </div>
+              <p className="ban-reason">{ban.reason}</p>
+              <p className="ban-meta">
+                <span>Aplicado por {ban.adminUser?.name ?? "un administrador que ya no está"}</span>
+                <span>Desde el {formatDate(ban.startDate)}</span>
+                <span>
+                  {plural(ban.duration, "día", "días")}
+                  {timeLeft(ban) && ` · ${timeLeft(ban)}`}
+                </span>
+              </p>
+              {ban.status === "activo" && (
+                <div className="ban-actions">
+                  <button className="btn salvia-primary" onClick={() => setEditing(ban)}>Modificar</button>
+                  <button className="btn salvia-secondary" onClick={() => setBanToRevoke(ban)}>Desbanear</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="salvia-empty">
+          {bans.length ? "No hay baneos con ese estado." : "No hay baneos registrados."}
+        </p>
+      )}
+
+      <Modal dialogClassName="salvia-dialog" show={!!editing} onHide={() => setEditing(null)} centered>
+        {editing && (
+          <EditBan ban={editing} onClose={() => setEditing(null)} onUpdated={loadBans} />
+        )}
+      </Modal>
+
+      <Modal dialogClassName="salvia-dialog" show={!!banToRevoke}
+        onHide={() => !revoking && setBanToRevoke(null)} centered>
+        <Modal.Header closeButton={!revoking}>
+          <Modal.Title>Desbanear usuario</Modal.Title>
+        </Modal.Header>
         <Modal.Body>
-          {selectedBan && (
-            <EditBan
-              ban={selectedBan}
-              onClose={closeEditModal}
-              onUpdated={cargarBans}
-            />
-          )}
+          <p>
+            ¿Querés levantar el baneo de <strong>{banToRevoke?.bannedUser?.name ?? "este usuario"}</strong>?
+            Un baneo revocado no se puede reactivar: si hace falta, habría que crear uno nuevo.
+          </p>
         </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" disabled={revoking} onClick={() => setBanToRevoke(null)}>Cancelar</Button>
+          <Button disabled={revoking} onClick={confirmRevoke}>{revoking ? "Guardando..." : "Desbanear"}</Button>
+        </Modal.Footer>
       </Modal>
     </main>
   );
