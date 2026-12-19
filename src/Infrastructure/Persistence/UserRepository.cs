@@ -87,4 +87,13 @@ public sealed class UserRepository : IUserRepository
     {
         return await _context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<Dictionary<UserId, string>> GetNames(IEnumerable<UserId> ids, CancellationToken ct)
+{
+    var idList = ids.ToList();
+    return await _context.Users
+        .Where(u => idList.Contains(u.Id))
+        .Select(u => new { u.Id, u.Name })
+        .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+}
 }

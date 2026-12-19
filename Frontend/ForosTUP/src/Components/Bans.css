@@ -1,14 +1,58 @@
-.ban-list { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: .9rem; }
-.ban-card { padding: 1.1rem 1.25rem; display: grid; gap: .55rem; }
-.ban-card-header { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
-.ban-card-header h2 { font-size: 1.15rem; font-weight: 700; margin: 0; }
-.ban-reason { margin: 0; }
-.ban-meta { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; margin: 0; color: var(--salvia-muted); font-size: .92rem; }
-.ban-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; }
+/* ---------- Filtros ---------- */
+.ban-filters { padding: 1rem 1.25rem 1.2rem; margin-top: 1.2rem; display: grid; gap: .9rem;
+  box-shadow: 0 1px 2px rgba(39, 51, 43, .08), 0 4px 12px rgba(39, 51, 43, .05); }
+.ban-filters-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ban-filters-header h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.ban-filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .9rem 1rem; }
+.ban-filters .ban-filters-grid > .salvia-form-field { margin-top: 0; }
+.ban-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
+/* ---------- Lista ---------- */
+.ban-list { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1.1rem; }
+
+.ban-card {
+  padding: 0; overflow: hidden;
+  border-left: 5px solid var(--salvia-field-border);
+  box-shadow: 0 1px 2px rgba(39, 51, 43, .08), 0 4px 12px rgba(39, 51, 43, .05);
+}
+.ban-card-activo { border-left-color: #b4574d; }
+.ban-card-revocado { border-left-color: var(--salvia-primary); }
+.ban-card-vencido { border-left-color: var(--salvia-field-border); }
+
+.ban-card-header {
+  display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap;
+  padding: .8rem 1.25rem; border-bottom: 1px solid var(--salvia-border);
+  background: rgba(223, 229, 216, .45);
+}
+.ban-card-header h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+
+.ban-card-body { padding: 1rem 1.25rem; display: grid; gap: .9rem; }
+.ban-label, .ban-meta dt {
+  margin: 0 0 .15rem; font-size: .75rem; font-weight: 650; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--salvia-muted);
+}
+.ban-reason { margin: 0; font-size: 1.02rem; }
+
+.ban-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem 1.25rem;
+  margin: 0; padding-top: .9rem; border-top: 1px dashed var(--salvia-border);
+}
+.ban-meta dd { margin: 0; }
+
+.ban-card-footer {
+  display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem 1.25rem;
+  border-top: 1px solid var(--salvia-border); background: rgba(223, 229, 216, .45);
+}
+
+/* ---------- Estado ---------- */
 .ban-status { padding: .15rem .7rem; border-radius: 999px; font-size: .82rem; font-weight: 700; border: 1px solid transparent; }
 .ban-status-activo { color: #732e28; background: #f3e1d9; border-color: #c99b8d; }
 .ban-status-vencido { color: var(--salvia-muted); background: var(--salvia-tint); border-color: var(--salvia-field-border); }
 .ban-status-revocado { color: var(--salvia-primary-hover); background: var(--salvia-card); border-color: var(--salvia-primary); }
 
 .ban-help { color: var(--salvia-muted); font-size: .88rem; margin: .35rem 0 0; }
+
+.ban-results-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.2rem; }
+.ban-results-bar .salvia-lede { margin: 0; }
+.ban-sort { display: flex; align-items: center; gap: .6rem; margin: 0; font-weight: 600; white-space: nowrap; }
+.ban-sort .form-select { width: auto; min-width: 15rem; }
