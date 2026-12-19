@@ -16,4 +16,5 @@ public interface IUserRepository
     Task<ReactionSummaryDTO> GetPostReactions(PostId postId, UserId? viewer, CancellationToken ct);
     Task<ReactionSummaryDTO> GetCommentReactions(CommentId commentId, UserId? viewer, CancellationToken ct);
     Task<bool> EmailExists(EmailAddress email);
+    Task<Dictionary<UserId, string>> GetNames(IEnumerable<UserId> ids, CancellationToken ct);
 }

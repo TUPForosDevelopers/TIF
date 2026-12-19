@@ -6,15 +6,19 @@ import { banErrorMessage, getBans, revokeBan } from "../Services/banService.js";
 import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
 import EditBan from "./BanModification.jsx";
 import "./Bans.css";
+import BanFilters from "./BanFilters.jsx";
+
+import {
+  BAN_SORTS,
+  EMPTY_BAN_FILTERS,
+  filterBans,
+  hasActiveBanFilters,
+  sortBans,
+} from "../Services/UtilityServices/banFilters.js";
 
 const DAY_MS = 86400000;
+const END_LABELS = { activo: "Vence", vencido: "Venció", revocado: "Fin previsto" };
 const STATUS_LABELS = { activo: "Activo", vencido: "Vencido", revocado: "Revocado" };
-const FILTERS = [
-  ["todos", "Todos"],
-  ["activo", "Activos"],
-  ["vencido", "Vencidos"],
-  ["revocado", "Revocados"],
-];
 
 const formatDate = (value) => new Date(value).toLocaleDateString("es-AR");
 const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
@@ -22,11 +26,12 @@ const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 const Bans = () => {
   const { token } = useAuth();
 
+  const [sort, setSort] = useState("start-desc");
   const [bans, setBans] = useState([]);
   const [loadedAt, setLoadedAt] = useState(Date.now);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("todos");
+  const [filters, setFilters] = useState(EMPTY_BAN_FILTERS);
   const [editing, setEditing] = useState(null);
   const [banToRevoke, setBanToRevoke] = useState(null);
   const [revoking, setRevoking] = useState(false);
@@ -49,12 +54,11 @@ const Bans = () => {
   }, [token, loadBans]);
 
   const visible = useMemo(
-    () =>
-      bans
-        .filter((ban) => filter === "todos" || ban.status === filter)
-        .sort((a, b) => new Date(b.startDate) - new Date(a.startDate)),
-    [bans, filter]
+    () => sortBans(filterBans(bans, filters), sort),
+    [bans, filters, sort]
   );
+  const filtersActive = hasActiveBanFilters(filters);
+  const dateRangeInvalid = Boolean(filters.from && filters.to && filters.from > filters.to);
 
   const timeLeft = (ban) => {
     if (ban.status !== "activo") return "";
@@ -81,15 +85,29 @@ const Bans = () => {
       <h1 className="salvia-title">Baneos</h1>
       <p className="salvia-lede">Revisá y administrá los baneos aplicados en la comunidad.</p>
 
-      <div className="salvia-toolbar">
-        <select className="form-select" style={{ maxWidth: "14rem" }} aria-label="Filtrar por estado"
-          value={filter} onChange={(event) => setFilter(event.target.value)}>
-          {FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        {!loading && !error && (
-          <span className="salvia-lede">{plural(visible.length, "baneo", "baneos")}</span>
-        )}
-      </div>
+      <BanFilters
+        filters={filters}
+        onChange={setFilters}
+        onClear={() => setFilters(EMPTY_BAN_FILTERS)}
+        active={filtersActive}
+        dateRangeInvalid={dateRangeInvalid}
+      />
+      {!loading && !error && (
+        <div className="ban-results-bar">
+          <p className="salvia-lede" aria-live="polite">
+            {plural(visible.length, "baneo", "baneos")}
+            {filtersActive && ` de ${bans.length}`}
+          </p>
+          <label className="ban-sort">
+            <span>Ordenar por</span>
+            <select className="form-select" value={sort} onChange={(event) => setSort(event.target.value)}>
+              {BAN_SORTS.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {loading ? (
         <p className="salvia-empty" role="status"><Spinner size="sm" /> Cargando baneos…</p>
@@ -103,24 +121,33 @@ const Bans = () => {
       ) : visible.length ? (
         <ul className="ban-list">
           {visible.map((ban) => (
-            <li key={ban.id} className="salvia-panel ban-card">
+            <li key={ban.id} className={`salvia-panel ban-card ban-card-${ban.status}`}>
               <div className="ban-card-header">
                 <h2>{ban.bannedUser?.name ?? "Usuario no encontrado"}</h2>
                 <span className={`ban-status ban-status-${ban.status}`}>
                   {STATUS_LABELS[ban.status] ?? ban.status}
                 </span>
               </div>
-              <p className="ban-reason">{ban.reason}</p>
-              <p className="ban-meta">
-                <span>Aplicado por {ban.adminUser?.name ?? "un administrador que ya no está"}</span>
-                <span>Desde el {formatDate(ban.startDate)}</span>
-                <span>
-                  {plural(ban.duration, "día", "días")}
-                  {timeLeft(ban) && ` · ${timeLeft(ban)}`}
-                </span>
-              </p>
+
+              <div className="ban-card-body">
+                <div>
+                  <p className="ban-label">Motivo</p>
+                  <p className="ban-reason">{ban.reason}</p>
+                </div>
+                <dl className="ban-meta">
+                  <div><dt>ID</dt><dd className="ban-id" title={ban.id}>{ban.id.slice(0, 8)}</dd></div>
+                  <div><dt>Aplicado por</dt><dd>{ban.adminUser?.name ?? "Administrador que ya no está"}</dd></div>
+                  <div><dt>Inicio</dt><dd>{formatDate(ban.startDate)}</dd></div>
+                  <div><dt>{END_LABELS[ban.status] ?? "Fin"}</dt><dd>{formatDate(ban.endDate)}</dd></div>
+                  <div>
+                    <dt>Duración</dt>
+                    <dd>{plural(ban.duration, "día", "días")}{timeLeft(ban) && ` · ${timeLeft(ban)}`}</dd>
+                  </div>
+                </dl>
+              </div>
+
               {ban.status === "activo" && (
-                <div className="ban-actions">
+                <div className="ban-card-footer">
                   <button className="btn salvia-primary" onClick={() => setEditing(ban)}>Modificar</button>
                   <button className="btn salvia-secondary" onClick={() => setBanToRevoke(ban)}>Desbanear</button>
                 </div>
@@ -129,9 +156,14 @@ const Bans = () => {
           ))}
         </ul>
       ) : (
-        <p className="salvia-empty">
-          {bans.length ? "No hay baneos con ese estado." : "No hay baneos registrados."}
-        </p>
+        <div className="salvia-empty">
+          <p>{bans.length ? "Ningún baneo coincide con los filtros." : "No hay baneos registrados."}</p>
+          {bans.length > 0 && filtersActive && (
+            <button className="btn salvia-secondary" onClick={() => setFilters(EMPTY_BAN_FILTERS)}>
+              Limpiar filtros
+            </button>
+          )}
+        </div>
       )}
 
       <Modal dialogClassName="salvia-dialog" show={!!editing} onHide={() => setEditing(null)} centered>

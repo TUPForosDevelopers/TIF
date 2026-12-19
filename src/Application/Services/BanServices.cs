@@ -54,7 +54,7 @@ public sealed class BanServices
             throw new NotFoundException("Requested ban not found");
 
         await RefreshStatus(foundBan, ct);
-        return BanDTO.Create(foundBan);
+        return BanDTO.Create(foundBan, await LoadNames([foundBan], ct));
     }
 
 
@@ -69,12 +69,20 @@ public sealed class BanServices
 
         foreach (var ban in banList)
             await RefreshStatus(ban, ct);
-        return BanDTO.CreateList(banList);
+
+        return BanDTO.CreateList(banList, await LoadNames(banList, ct));
     }
 
 
     //=========================================================================
 
+    private async Task<IReadOnlyDictionary<UserId, string>> LoadNames(IEnumerable<Ban> bans, CancellationToken ct)
+    {
+        var ids = bans.SelectMany(ban => new[] { ban.UserId, ban.AdminId }).Distinct();
+        return await _users.GetNames(ids, ct);
+    }
+
+    //=========================================================================
 
     public async Task ModifyBan(ModifyBanDTO banDTO, CancellationToken ct)
     {

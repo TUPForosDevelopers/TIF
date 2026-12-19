@@ -1,18 +1,15 @@
 import { httpRequest } from "./httpClient.js";
-import { getUsers } from "./userService.js";
 
 export const getBans = async (token) => {
   const bans = await httpRequest("/Ban", { token }).catch((error) => {
     if (error.status === 404) return [];
     throw error;
   });
-  const users = bans.length ? await getUsers().catch(() => []) : [];
-  const usersById = new Map(users.map((user) => [user.id, user]));
   return bans.map((ban) => ({
     ...ban,
     status: ban.status.toLowerCase(),
-    bannedUser: usersById.get(ban.userId),
-    adminUser: usersById.get(ban.adminId),
+    bannedUser: { id: ban.userId, name: ban.userName },
+    adminUser: { id: ban.adminId, name: ban.adminName },
   }));
 };
 
