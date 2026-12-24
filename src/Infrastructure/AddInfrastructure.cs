@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IBanRepository, BanRepository>();
         services.AddScoped<ISanitizer, SanitizationService>();
         services.AddScoped<IJwtServices, JwtServices>();
+        services.AddScoped<ISavedPostRepository, SavedPostRepository>();
 
         string timeApiBaseUrl = configuration["TimeApi:BaseUrl"]
     ?? throw new InvalidOperationException("Missing 'TimeApi:BaseUrl' configuration.");

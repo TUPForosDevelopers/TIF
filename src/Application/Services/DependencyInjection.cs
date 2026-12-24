@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<ForumServices>();
         services.AddScoped<AuthServices>();
         services.AddScoped<TimeServices>();
+        services.AddScoped<SavedPostServices>();
         // register other handlers here as you add them
 
         return services;
