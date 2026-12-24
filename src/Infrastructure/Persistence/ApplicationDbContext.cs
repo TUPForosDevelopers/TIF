@@ -13,6 +13,7 @@ public sealed class ApplicationDbContext : DbContext
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<Ban> Bans => Set<Ban>();
     public DbSet<Forum> Forums => Set<Forum>();
+    public DbSet<SavedPost> SavedPosts => Set<SavedPost>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

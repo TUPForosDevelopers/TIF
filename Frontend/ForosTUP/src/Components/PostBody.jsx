@@ -10,6 +10,7 @@ import {
   getRoleLabel,
   getRoleClass,
 } from "../Services/UtilityServices/postUtils";
+import SaveButton from "./SaveButton.jsx";
 
 const PostBody = ({
   postState,
@@ -152,10 +153,11 @@ const PostBody = ({
           </>
         )}
 
-        <div className="post-main-actions">
+        <div className="post-main-actions d-flex flex-wrap gap-2 align-items-center">
           {!post.hidden && post.Forum?.status !== false && (
             <ReactionActions resource="Post" id={post.id} token={token} requireAuth={requireAuth} />
           )}
+          {!post.hidden && <SaveButton postId={post.id} requireAuth={requireAuth} />}
         </div>
       </article>
 

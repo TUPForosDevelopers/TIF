@@ -19,6 +19,7 @@ import NewPost from "./NewPost.jsx";
 import Bans from "./Bans.jsx";
 import NewBans from "./NewBans.jsx";
 import UserEdit from "./UserEdit.jsx";
+import SavedPostsPage from "./SavedPostsPage.jsx";
 
 export default function RoutesDoc() {
   return (
@@ -39,6 +40,7 @@ export default function RoutesDoc() {
           <Route element={<Protected />}>
             <Route path="/forums/:forumId/posts/new" element={<NewPost />} />
             <Route path="/user/profile" element={<UserEdit />} />
+            <Route path="/guardados" element={<SavedPostsPage />} />
             <Route path="/user/edit" element={<UserEdit />} />
             <Route element={<ProtectedOnlyAdmin />}>
               <Route path="/newforum" element={<NewForum />} />

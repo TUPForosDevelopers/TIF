@@ -89,38 +89,41 @@ const NavBar = ({ salvia = false }) => {
           <Nav className="app-navbar-user ms-auto">
             {isAuthenticated ? (
               <>
-              <ButtonGroup size="sm ms-auto">
-                {!salvia && <Button disabled variant={userColor}>{user.role}</Button>}
-                <DropdownButton
-                  as={ButtonGroup}
-                  popperConfig={salvia ? undefined : { strategy: 'fixed' }}
-                  align="end"
-                  drop="down"
-                  variant="success"
-                  className="app-navbar-username app-navbar-dropdown bg-nested-dropdown"
-                  title={salvia ? <>
-                    <span className="salvia-avatar" aria-hidden="true">
-                      {user?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U"}
-                    </span>
-                    {user?.name || "Usuario"}
-                  </> : user?.name || "Usuario"}
-                >
-                    <DropdownHeader>Opciones de usuario</DropdownHeader>
-                  <Dropdown.Item as={Link} to="/user/edit">
-                    Editar mi informacion
-                  </Dropdown.Item>
-
-                  <Dropdown.Item onClick={handleLogout}>
-                    Cerrar sesión
-                  </Dropdown.Item>
-
-                  <Dropdown.Item
-                    className="app-dropdown-danger"
-                    onClick={openDeleteModal}
+                <ButtonGroup size="sm ms-auto">
+                  {!salvia && <Button disabled variant={userColor}>{user.role}</Button>}
+                  <DropdownButton
+                    as={ButtonGroup}
+                    popperConfig={salvia ? undefined : { strategy: 'fixed' }}
+                    align="end"
+                    drop="down"
+                    variant="success"
+                    className="app-navbar-username app-navbar-dropdown bg-nested-dropdown"
+                    title={salvia ? <>
+                      <span className="salvia-avatar" aria-hidden="true">
+                        {user?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U"}
+                      </span>
+                      {user?.name || "Usuario"}
+                    </> : user?.name || "Usuario"}
                   >
-                    Eliminar cuenta
-                  </Dropdown.Item>
-                </DropdownButton></ButtonGroup>
+                    <DropdownHeader>Opciones de usuario</DropdownHeader>
+                    <Dropdown.Item as={Link} to="/user/edit">
+                      Editar mi informacion
+                    </Dropdown.Item>
+                    <Dropdown.Item as={Link} to="/guardados">
+                      Guardados
+                    </Dropdown.Item>
+
+                    <Dropdown.Item onClick={handleLogout}>
+                      Cerrar sesión
+                    </Dropdown.Item>
+
+                    <Dropdown.Item
+                      className="app-dropdown-danger"
+                      onClick={openDeleteModal}
+                    >
+                      Eliminar cuenta
+                    </Dropdown.Item>
+                  </DropdownButton></ButtonGroup>
 
                 <Modal show={deleteModal}>
                   <Modal.Header>

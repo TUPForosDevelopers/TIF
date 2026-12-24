@@ -173,6 +173,24 @@ namespace Infrastructure.Migrations
                     b.ToTable("Posts", (string)null);
                 });
 
+            modelBuilder.Entity("MyApp.Domain.Entities.SavedPost", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "PostId");
+
+                    b.HasIndex("PostId");
+
+                    b.ToTable("SavedPosts", (string)null);
+                });
+
             modelBuilder.Entity("MyApp.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -263,6 +281,21 @@ namespace Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("Poster")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MyApp.Domain.Entities.SavedPost", b =>
+                {
+                    b.HasOne("MyApp.Domain.Entities.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MyApp.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
