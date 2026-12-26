@@ -185,8 +185,9 @@ public sealed class UserServices
     }
 
     public async Task DeleteOwnAccount(
-    Guid authenticatedUserId,
-    CancellationToken ct)
+        Guid authenticatedUserId,
+        string? currentPassword,
+        CancellationToken ct)
     {
         // busca la cuenta del usuario autenticado.
         User? userToDelete = await _users.GetById(
@@ -194,6 +195,14 @@ public sealed class UserServices
 
         if (userToDelete is null)
             throw new NotFoundException("Requested user not found");
+
+        // Confirma la identidad: pedir la contraseña evita que una sesión
+        // abierta o un token robado alcance para desactivar la cuenta.
+        if (string.IsNullOrWhiteSpace(currentPassword))
+            throw new DomainException("Current password is required to delete the account.");
+
+        if (!_hasher.Verify(currentPassword, userToDelete.Password.ToString()))
+            throw new DomainException("Current password is incorrect.");
 
         /// Genera una contraseña aleatoria que no se guardara
         string disabledHash = _hasher.Hash(

@@ -40,8 +40,8 @@ export const getCurrentUser = async (token, signal) =>
 export const updateUser = (changes, token) =>
   httpRequest("/User", { method: "PATCH", body: userChangesToApi(changes), token });
 
-export const deleteUser = (token) =>
-  httpRequest("/User/me", { method: "DELETE", token });
+export const deleteUser = (currentPassword, token) =>
+  httpRequest("/User/me", { method: "DELETE", body: { currentPassword }, token });
 
 export const makeUserAdmin = (id, token) =>
   httpRequest(`/User/${id}/role`, { method: "PATCH", body: { role: 2 }, token });

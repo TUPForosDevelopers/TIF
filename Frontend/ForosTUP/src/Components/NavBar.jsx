@@ -1,21 +1,16 @@
 import {
-  Alert,
   Navbar,
   Container,
   Nav,
   Button,
   Dropdown,
   DropdownButton,
-  Modal,
-  ModalFooter,
   ButtonGroup,
   DropdownHeader,
 } from "react-bootstrap";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./NavBar.css";
-import { useState } from "react";
-import { deleteUser } from "../Services/userService.js";
 
 const NavBar = ({ salvia = false }) => {
   const navigate = useNavigate();
@@ -23,42 +18,13 @@ const NavBar = ({ salvia = false }) => {
   const authPage = salvia && ["/login", "/register"].includes(pathname.replace(/\/$/, ""));
   const inForum = salvia && /^\/(forum|post)\//.test(pathname);
 
-  const [deleteModal, setDeleteModal] = useState(false);
-  const [deleteAccountLoading, setDeleteAccountLoading] = useState(false);
-  const [deleteAccountError, setDeleteAccountError] = useState("");
-
-  const { user, token, isAuthenticated, logout, isAdmin, isSysAdmin } = useAuth();
+  const { user, isAuthenticated, logout, isAdmin, isSysAdmin } = useAuth();
 
   const userColor = isSysAdmin ? "warning" : (isAdmin ? "light" : "info");
 
   const handleLogout = () => {
     logout();
     navigate("/login");
-  };
-
-  const openDeleteModal = () => {
-    setDeleteModal(true);
-  };
-
-  const closeDeleteModal = () => {
-    setDeleteModal(false);
-  };
-
-  const handleDeleteAccount = async () => {
-    setDeleteAccountLoading(true);
-    setDeleteAccountError("");
-
-
-    try {
-      await deleteUser(token);
-      closeDeleteModal();
-      logout();
-      navigate("/register");
-    } catch (err) {
-      setDeleteAccountError(err);
-    } finally {
-      setDeleteAccountLoading(false);
-    }
   };
 
   return (
@@ -116,65 +82,7 @@ const NavBar = ({ salvia = false }) => {
                     <Dropdown.Item onClick={handleLogout}>
                       Cerrar sesión
                     </Dropdown.Item>
-
-                    <Dropdown.Item
-                      className="app-dropdown-danger"
-                      onClick={openDeleteModal}
-                    >
-                      Eliminar cuenta
-                    </Dropdown.Item>
                   </DropdownButton></ButtonGroup>
-
-                <Modal show={deleteModal}>
-                  <Modal.Header>
-                    <Modal.Title>¿Eliminar cuenta?</Modal.Title>
-                  </Modal.Header>
-
-                  {deleteAccountError && (
-                    <Alert variant="danger">
-                      {deleteAccountError.message || deleteAccountError}
-                    </Alert>
-                  )}
-
-                  <Modal.Body>
-                    <img
-                      style={{
-                        display: "block",
-                        marginLeft: "auto",
-                        marginRight: "auto",
-                      }}
-                      src="https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwallpapercave.com%2Fwp%2Fwp7683467.jpg&f=1&nofb=1&ipt=944c6bd243f846daed0b91dfc007ca0c5130b28f7de5184c0b65edc68989aece"
-                      width="250px"
-                      alt="Por favor, ¡reconsidere!"
-                    />
-
-                    <br />
-
-                    <p>
-                      Si acepta, su cuenta será eliminada y ya <b>no</b> podrá
-                      entrar al foro con ella. ¿Está seguro que eso es lo que
-                      quiere?
-                    </p>
-                  </Modal.Body>
-
-                  <ModalFooter>
-                    <Button
-                      variant="secondary"
-                      onClick={closeDeleteModal}
-                      disabled={deleteAccountLoading}
-                    >
-                      Cancelar
-                    </Button>
-
-                    <Button
-                      variant="danger"
-                      onClick={handleDeleteAccount}
-                      disabled={deleteAccountLoading}
-                    >
-                      Eliminar mi cuenta
-                    </Button>
-                  </ModalFooter>
-                </Modal>
               </>
             ) : !authPage && (
               <>
