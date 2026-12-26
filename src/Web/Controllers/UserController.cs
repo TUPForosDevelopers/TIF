@@ -44,7 +44,7 @@ public class UserController : ControllerBase
 
     [Authorize]
     [HttpGet("me")]
-    public async Task<ActionResult<UserDTO>> GetSelf( CancellationToken cancellationToken)
+    public async Task<ActionResult<UserDTO>> GetSelf(CancellationToken cancellationToken)
     {
         Guid userId = User.GetAuthenticatedUserId();
         var user = await _services.GetById(userId, cancellationToken);
@@ -83,15 +83,14 @@ public class UserController : ControllerBase
         return NoContent();
 
     }
-    //El usuario no puede seleccionar que user eliminar, el id se obtiene del JWT, solo se puede elimnar a si mismo
+    //El usuario no puede seleccionar que user eliminar, el id se obtiene del JWT, solo se puede elimnar a si mismo y necesita la contraseña actual para poder realizar esta acion
     [Authorize]
     [HttpDelete("me")]
-    public async Task<IActionResult> DeleteUser(CancellationToken ct)
+    public async Task<IActionResult> DeleteUser([FromBody] DeleteAccountDTO dto, CancellationToken ct)
     {
-        // se identifica al usuario que quiere eliminar su cuenta
         Guid userId = User.GetAuthenticatedUserId();
 
-        await _services.DeleteOwnAccount(userId, ct);
+        await _services.DeleteOwnAccount(userId, dto.CurrentPassword, ct);
         return NoContent();
     }
 }

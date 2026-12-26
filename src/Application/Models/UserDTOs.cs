@@ -69,7 +69,7 @@ public sealed record LoginUserDTO(
     string PlainPassword);
 
 
-
+// ======================================================================
 
 
 public record RestrictedUserDTO(
@@ -98,3 +98,9 @@ public record RestrictedUserDTO(
         return entities.Select(entity => Create(entity, now)).ToList();
     }
 }
+
+
+// ======================================================================
+
+
+public sealed record DeleteAccountDTO(string? CurrentPassword);

@@ -1,0 +1,10 @@
+.danger-zone {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--salvia-border);
+  display: grid;
+  gap: .6rem;
+}
+.danger-zone h2 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #732e28; }
+.danger-zone p { margin: 0; color: var(--salvia-muted); font-size: .92rem; }
+.danger-zone-button { justify-self: start; }

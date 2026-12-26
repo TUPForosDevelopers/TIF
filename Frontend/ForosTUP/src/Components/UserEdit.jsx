@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState, logout } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Spinner } from "react-bootstrap";
+import { Button, Modal, Spinner } from "react-bootstrap";
 import ValidationMessage from "./ValidationMessage.jsx";
 import { useFieldValidation } from "../hooks/useFieldValidation.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { getCurrentUser, updateUser } from "../Services/userService.js";
+import { deleteUser, getCurrentUser, updateUser } from "../Services/userService.js";
 import { showSuccessToast } from "../Services/UtilityServices/successToast.jsx";
 import {
   submissionError,
@@ -30,10 +30,15 @@ const KNOWN_ERRORS = {
   "An account for this email address already exists.": ["email", "Este correo ya está registrado."],
 };
 
+const DELETE_ERRORS = {
+  "Current password is required to delete the account.": "Ingresá tu contraseña para confirmar.",
+  "Current password is incorrect.": "La contraseña no es correcta.",
+};
+
 const EMPTY_FORM = { name: "", email: "", currentPassword: "", password: "", confirmPassword: "" };
 
 export default function UserEdit() {
-  const { token, login } = useAuth();
+  const { token, login, logout } = useAuth();
   const navigate = useNavigate();
   const originalProfile = useRef(null);
 
@@ -41,6 +46,44 @@ export default function UserEdit() {
   const [status, setStatus] = useState("loading"); // loading | ready | failed
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [showDelete, setShowDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const closeDelete = () => {
+    if (deleting) return;
+    setShowDelete(false);
+    setDeletePassword("");
+    setDeleteError("");
+  };
+
+  const handleDeleteAccount = async (event) => {
+    event.preventDefault();
+    if (deleting) return;
+    if (!deletePassword) {
+      setDeleteError("Ingresá tu contraseña para confirmar.");
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteUser(deletePassword, token);
+      showSuccessToast("Tu cuenta fue eliminada.");
+      startTransition(() => {
+        navigate("/register", { replace: true });
+        logout();
+      });
+    } catch (deleteErr) {
+      setDeleteError(
+        (deleteErr.status === 400 && DELETE_ERRORS[deleteErr.message]) ||
+        submissionError(deleteErr, "No pudimos eliminar tu cuenta. Intentá de nuevo.")
+      );
+      setDeleting(false);
+    }
+  };
 
   const changingPassword = form.password !== "";
 
@@ -159,9 +202,50 @@ export default function UserEdit() {
               {saving ? "Guardando…" : "Guardar cambios"}
             </button>
             <p className="salvia-auth-footer"><Link to="/main">Cancelar</Link></p>
+            <div className="danger-zone">
+              <h2>Eliminar cuenta</h2>
+              <p>
+                Tu cuenta se desactivará y no vas a poder volver a entrar con ella.
+                Tus publicaciones y comentarios no se eliminan.
+              </p>
+              <button type="button" className="btn btn-outline-danger danger-zone-button"
+                onClick={() => setShowDelete(true)}>
+                Eliminar mi cuenta
+              </button>
+            </div>
+
           </form>
         )}
       </section>
+
+      <Modal dialogClassName="salvia-dialog" show={showDelete} onHide={closeDelete} centered>
+        <Modal.Header closeButton={!deleting}>
+          <Modal.Title>¿Eliminar tu cuenta?</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <ValidationMessage notice>{deleteError}</ValidationMessage>
+          <p>
+            Tu cuenta se desactivará y <strong>ya no vas a poder entrar al foro con ella</strong>.
+            Tus publicaciones y comentarios no se eliminan.
+          </p>
+          <form id="delete-account-form" className="salvia-form" onSubmit={handleDeleteAccount} noValidate>
+            <div className="salvia-form-field">
+              <label htmlFor="delete-password">Ingresá tu contraseña para confirmar</label>
+              <input id="delete-password" className="form-control" type="password"
+                autoComplete="current-password" autoFocus value={deletePassword}
+                onChange={(event) => { setDeletePassword(event.target.value); setDeleteError(""); }} />
+            </div>
+          </form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" disabled={deleting} onClick={closeDelete}>Cancelar</Button>
+          <Button type="submit" form="delete-account-form" variant="danger"
+            disabled={deleting || !deletePassword}>
+            {deleting ? "Eliminando..." : "Eliminar mi cuenta"}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
     </main>
   );
 }

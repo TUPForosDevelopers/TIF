@@ -260,10 +260,6 @@
   font-size: 0.95rem;
 }
 
-.app-dropdown-danger {
-  color: #dc3545;
-}
-
 .app-dropdown-danger:hover {
   color: #fff;
   background-color: #dc3545;
